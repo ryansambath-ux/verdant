@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Project Management</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --text-color: #ffffff;
+        --accent-color: #00e676;
+        --input-bg: #1e1e1e;
+        --border-color: #333333;
+    }
+    body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        line-height: 1.6;
+    }
+    h1, h2 {
+        color: var(--accent-color);
+    }
+    .container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .sheet {
+        background-color: var(--input-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    .form-group {
+        margin-bottom: 15px;
+    }
+    label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+    input[type="text"], input[type="number"], select {
+        width: 100%;
+        padding: 10px;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+    input:focus, select:focus {
+        outline: none;
+        border-color: var(--accent-color);
+    }
+    button {
+        background-color: var(--accent-color);
+        color: var(--bg-color);
+        border: none;
+        padding: 10px 20px;
+        cursor: pointer;
+        font-weight: bold;
+        border-radius: 4px;
+        font-size: 16px;
+    }
+    button:hover {
+        opacity: 0.9;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+    th, td {
+        border: 1px solid var(--border-color);
+        padding: 10px;
+        text-align: left;
+    }
+    th {
+        color: var(--accent-color);
+    }
+    .data-display {
+        margin-top: 15px;
+        background-color: var(--bg-color);
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        overflow-x: auto;
+        font-family: monospace;
+        white-space: pre-wrap;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Project Management Field Engine</h1>
+
+    <div class="sheet">
+        <h2>Bill of Quantities (BoQ) Progress</h2>
+        <form id="boqForm">
+            <div class="form-group">
+                <label for="boqItem">Item Description</label>
+                <input type="text" id="boqItem" required>
+            </div>
+            <div class="form-group">
+                <label for="boqQuantity">Quantity</label>
+                <input type="number" id="boqQuantity" required step="any">
+            </div>
+            <div class="form-group">
+                <label for="boqUnit">Unit</label>
+                <input type="text" id="boqUnit" required>
+            </div>
+            <div class="form-group">
+                <label for="boqProgress">Progress (%)</label>
+                <input type="number" id="boqProgress" required min="0" max="100" step="any">
+            </div>
+            <button type="submit">Save BoQ Entry</button>
+        </form>
+        <div class="data-display" id="boqDataDisplay"></div>
+    </div>
+
+    <div class="sheet">
+        <h2>Labor Allocation</h2>
+        <form id="laborForm">
+            <div class="form-group">
+                <label for="laborRole">Worker Role</label>
+                <input type="text" id="laborRole" required>
+            </div>
+            <div class="form-group">
+                <label for="laborCount">Worker Count</label>
+                <input type="number" id="laborCount" required min="1">
+            </div>
+            <div class="form-group">
+                <label for="laborHours">Hours Worked</label>
+                <input type="number" id="laborHours" required min="0" step="any">
+            </div>
+            <button type="submit">Save Labor Entry</button>
+        </form>
+        <div class="data-display" id="laborDataDisplay"></div>
+    </div>
+
+    <div class="sheet">
+        <h2>Equipment Utilization</h2>
+        <form id="equipmentForm">
+            <div class="form-group">
+                <label for="eqType">Equipment Type</label>
+                <input type="text" id="eqType" required>
+            </div>
+            <div class="form-group">
+                <label for="eqHours">Usage Hours</label>
+                <input type="number" id="eqHours" required min="0" step="any">
+            </div>
+            <div class="form-group">
+                <label for="eqStatus">Status</label>
+                <select id="eqStatus" required>
+                    <option value="Operational">Operational</option>
+                    <option value="Standby">Standby</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Broken">Broken</option>
+                </select>
+            </div>
+            <button type="submit">Save Equipment Entry</button>
+        </form>
+        <div class="data-display" id="equipmentDataDisplay"></div>
+    </div>
+</div>
+
+<script>
+    // Utility functions for LocalStorage
+    function saveData(key, payload) {
+        let existingData = localStorage.getItem(key);
+        let dataArray = [];
+        if (existingData) {
+            try {
+                dataArray = JSON.parse(existingData);
+            } catch (e) {
+                dataArray = [];
+            }
+        }
+        dataArray.push(payload);
+        localStorage.setItem(key, JSON.stringify(dataArray));
+        renderData(key);
+    }
+
+    function renderData(key) {
+        let displayId = '';
+        if (key === 'boqData') displayId = 'boqDataDisplay';
+        else if (key === 'laborData') displayId = 'laborDataDisplay';
+        else if (key === 'equipmentData') displayId = 'equipmentDataDisplay';
+
+        const displayEl = document.getElementById(displayId);
+        if (displayEl) {
+            const data = localStorage.getItem(key);
+            if (data) {
+                try {
+                    const parsed = JSON.parse(data);
+                    displayEl.textContent = JSON.stringify(parsed, null, 2);
+                } catch(e) {
+                    displayEl.textContent = "Error parsing JSON data.";
+                }
+            } else {
+                displayEl.textContent = "No data yet.";
+            }
+        }
+    }
+
+    // Initialize displays
+    renderData('boqData');
+    renderData('laborData');
+    renderData('equipmentData');
+
+    // Form Event Listeners
+    document.getElementById('boqForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const payload = {
+            id: Date.now().toString(),
+            timestamp: new Date().toISOString(),
+            itemDescription: document.getElementById('boqItem').value,
+            quantity: parseFloat(document.getElementById('boqQuantity').value),
+            unit: document.getElementById('boqUnit').value,
+            progressPercentage: parseFloat(document.getElementById('boqProgress').value)
+        };
+        saveData('boqData', payload);
+        this.reset();
+    });
+
+    document.getElementById('laborForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const payload = {
+            id: Date.now().toString(),
+            timestamp: new Date().toISOString(),
+            workerRole: document.getElementById('laborRole').value,
+            workerCount: parseInt(document.getElementById('laborCount').value, 10),
+            hoursWorked: parseFloat(document.getElementById('laborHours').value)
+        };
+        saveData('laborData', payload);
+        this.reset();
+    });
+
+    document.getElementById('equipmentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const payload = {
+            id: Date.now().toString(),
+            timestamp: new Date().toISOString(),
+            equipmentType: document.getElementById('eqType').value,
+            usageHours: parseFloat(document.getElementById('eqHours').value),
+            status: document.getElementById('eqStatus').value
+        };
+        saveData('equipmentData', payload);
+        this.reset();
+    });
+</script>
+
+</body>
+</html>
