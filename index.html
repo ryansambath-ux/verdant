@@ -23,6 +23,30 @@
     h1, h2 {
         color: var(--accent-color);
     }
+    .nav-bar {
+        background-color: var(--input-bg);
+        padding: 10px 20px;
+        display: flex;
+        justify-content: space-around;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 20px;
+    }
+    .nav-bar button {
+        background-color: transparent;
+        color: var(--text-color);
+        border: 1px solid transparent;
+        font-weight: normal;
+    }
+    .nav-bar button.active {
+        color: var(--accent-color);
+        border-bottom: 2px solid var(--accent-color);
+    }
+    .view {
+        display: none;
+    }
+    .view.active {
+        display: block;
+    }
     .container {
         max-width: 800px;
         margin: 0 auto;
@@ -95,162 +119,497 @@
 </head>
 <body>
 
+<div class="nav-bar" id="topNav">
+    <button id="navAdmin" class="active" onclick="switchView('adminView')">Admin Dashboard</button>
+    <button id="navContractor" onclick="switchView('contractorView')">Contractor & Projects</button>
+    <button id="navBoq" onclick="switchView('boqView')">BoQ Manager</button>
+    <button id="navDiary" onclick="switchView('diaryView')">Daily Site Diaries</button>
+</div>
+
 <div class="container">
     <h1>Project Management Field Engine</h1>
 
+    <div id="adminView" class="view active">
+        <div class="sheet">
+            <h2>Admin Dashboard</h2>
+            <button onclick="exportReport()" style="margin-bottom: 15px;">Export Professional Report</button>
+            <div id="dashboardStats" class="data-display">
+                Loading analytics...
+            </div>
+        </div>
+    </div>
+
+    <div id="contractorView" class="view">
+        <div class="sheet">
+            <h2>Contractor Profiles & Projects</h2>
+            <form id="contractorForm">
+                <div class="form-group">
+                    <label for="projectName">Project Name</label>
+                    <input type="text" id="projectName" required>
+                </div>
+                <div class="form-group">
+                    <label for="contractorName">Contractor Name</label>
+                    <input type="text" id="contractorName" required>
+                </div>
+                <div class="form-group">
+                    <label for="supervisorName">Assigned Supervisor</label>
+                    <input type="text" id="supervisorName" required>
+                </div>
+                <div class="form-group">
+                    <label for="projectLocation">Project Location</label>
+                    <input type="text" id="projectLocation" required>
+                </div>
+                <button type="submit">Save Project Metadata</button>
+            </form>
+            <div class="data-display" id="contractorDataDisplay"></div>
+        </div>
+    </div>
+
+    <div id="boqView" class="view">
     <div class="sheet">
-        <h2>Bill of Quantities (BoQ) Progress</h2>
+        <h2>Advanced BoQ & Measurement Manager</h2>
         <form id="boqForm">
+            <div class="form-group">
+                <label for="boqCode">Item Code</label>
+                <input type="text" id="boqCode" required>
+            </div>
             <div class="form-group">
                 <label for="boqItem">Item Description</label>
                 <input type="text" id="boqItem" required>
             </div>
             <div class="form-group">
-                <label for="boqQuantity">Quantity</label>
-                <input type="number" id="boqQuantity" required step="any">
-            </div>
-            <div class="form-group">
-                <label for="boqUnit">Unit</label>
+                <label for="boqUnit">Contract Unit</label>
                 <input type="text" id="boqUnit" required>
             </div>
             <div class="form-group">
-                <label for="boqProgress">Progress (%)</label>
-                <input type="number" id="boqProgress" required min="0" max="100" step="any">
+                <label for="boqQuantity">Daily Quantity Completed</label>
+                <input type="number" id="boqQuantity" required step="any" min="0">
             </div>
-            <button type="submit">Save BoQ Entry</button>
+            <div class="form-group">
+                <label for="boqVariation">Financial Variation Claims ($)</label>
+                <input type="number" id="boqVariation" required step="any" min="0" value="0">
+            </div>
+            <button type="submit">Save Measurement</button>
         </form>
         <div class="data-display" id="boqDataDisplay"></div>
     </div>
-
-    <div class="sheet">
-        <h2>Labor Allocation</h2>
-        <form id="laborForm">
-            <div class="form-group">
-                <label for="laborRole">Worker Role</label>
-                <input type="text" id="laborRole" required>
-            </div>
-            <div class="form-group">
-                <label for="laborCount">Worker Count</label>
-                <input type="number" id="laborCount" required min="1">
-            </div>
-            <div class="form-group">
-                <label for="laborHours">Hours Worked</label>
-                <input type="number" id="laborHours" required min="0" step="any">
-            </div>
-            <button type="submit">Save Labor Entry</button>
-        </form>
-        <div class="data-display" id="laborDataDisplay"></div>
     </div>
 
-    <div class="sheet">
-        <h2>Equipment Utilization</h2>
-        <form id="equipmentForm">
-            <div class="form-group">
-                <label for="eqType">Equipment Type</label>
-                <input type="text" id="eqType" required>
-            </div>
-            <div class="form-group">
-                <label for="eqHours">Usage Hours</label>
-                <input type="number" id="eqHours" required min="0" step="any">
-            </div>
-            <div class="form-group">
-                <label for="eqStatus">Status</label>
-                <select id="eqStatus" required>
-                    <option value="Operational">Operational</option>
-                    <option value="Standby">Standby</option>
-                    <option value="Maintenance">Maintenance</option>
-                    <option value="Broken">Broken</option>
-                </select>
-            </div>
-            <button type="submit">Save Equipment Entry</button>
-        </form>
-        <div class="data-display" id="equipmentDataDisplay"></div>
+    <div id="diaryView" class="view">
+        <div class="sheet">
+            <h2>Daily Site Diary Logging</h2>
+            <form id="diaryForm">
+                <h3>General Conditions</h3>
+                <div class="form-group">
+                    <label for="diaryDate">Date</label>
+                    <input type="date" id="diaryDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="weatherCondition">Weather Conditions</label>
+                    <select id="weatherCondition" required>
+                        <option value="Clear">Clear</option>
+                        <option value="Cloudy">Cloudy</option>
+                        <option value="Rain">Rain</option>
+                        <option value="Storm">Storm</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="siteIncidents">Site Incidents / Notes</label>
+                    <input type="text" id="siteIncidents">
+                </div>
+
+                <h3>Labor Allocation</h3>
+                <div class="form-group">
+                    <label for="laborRole">Worker Role (e.g., Operator, Laborer)</label>
+                    <input type="text" id="laborRole" required>
+                </div>
+                <div class="form-group">
+                    <label for="laborCount">Worker Count</label>
+                    <input type="number" id="laborCount" required min="1">
+                </div>
+                <div class="form-group">
+                    <label for="laborHours">Hours Worked (Per Worker)</label>
+                    <input type="number" id="laborHours" required min="0" step="any">
+                </div>
+
+                <h3>Equipment Utilization</h3>
+                <div class="form-group">
+                    <label for="eqType">Equipment Fleet ID/Type</label>
+                    <input type="text" id="eqType" required>
+                </div>
+                <div class="form-group">
+                    <label for="eqActiveHours">Active Working Hours</label>
+                    <input type="number" id="eqActiveHours" required min="0" step="any">
+                </div>
+                <div class="form-group">
+                    <label for="eqStandbyHours">Standby/Idle Hours</label>
+                    <input type="number" id="eqStandbyHours" required min="0" step="any">
+                </div>
+                <div class="form-group">
+                    <label for="eqStatus">Final Status</label>
+                    <select id="eqStatus" required>
+                        <option value="Operational">Operational</option>
+                        <option value="Standby">Standby</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Broken">Broken</option>
+                    </select>
+                </div>
+                <button type="submit">Submit Daily Log</button>
+            </form>
+            <div class="data-display" id="diaryDataDisplay"></div>
+        </div>
     </div>
 </div>
 
 <script>
-    // Utility functions for LocalStorage
-    function saveData(key, payload) {
-        let existingData = localStorage.getItem(key);
-        let dataArray = [];
-        if (existingData) {
-            try {
-                dataArray = JSON.parse(existingData);
-            } catch (e) {
-                dataArray = [];
-            }
-        }
-        dataArray.push(payload);
-        localStorage.setItem(key, JSON.stringify(dataArray));
-        renderData(key);
-    }
+    // IndexedDB Setup
+    const DB_NAME = 'verdant_core_db';
+    const DB_VERSION = 1;
+    let db;
 
-    function renderData(key) {
-        let displayId = '';
-        if (key === 'boqData') displayId = 'boqDataDisplay';
-        else if (key === 'laborData') displayId = 'laborDataDisplay';
-        else if (key === 'equipmentData') displayId = 'equipmentDataDisplay';
+    function initDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-        const displayEl = document.getElementById(displayId);
-        if (displayEl) {
-            const data = localStorage.getItem(key);
-            if (data) {
-                try {
-                    const parsed = JSON.parse(data);
-                    displayEl.textContent = JSON.stringify(parsed, null, 2);
-                } catch(e) {
-                    displayEl.textContent = "Error parsing JSON data.";
+            request.onupgradeneeded = (event) => {
+                db = event.target.result;
+                if (!db.objectStoreNames.contains('project_metadata')) {
+                    db.createObjectStore('project_metadata', { keyPath: 'id' });
                 }
+                if (!db.objectStoreNames.contains('boq_ledger')) {
+                    db.createObjectStore('boq_ledger', { keyPath: 'id' });
+                }
+                if (!db.objectStoreNames.contains('daily_diaries')) {
+                    db.createObjectStore('daily_diaries', { keyPath: 'id' });
+                }
+            };
+
+            request.onsuccess = (event) => {
+                db = event.target.result;
+                resolve(db);
+            };
+
+            request.onerror = (event) => {
+                console.error("IndexedDB error:", event.target.errorCode);
+                reject(event.target.error);
+            };
+        });
+    }
+
+    // DB CRUD Wrappers
+    function saveRecord(storeName, payload) {
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction([storeName], 'readwrite');
+            const store = transaction.objectStore(storeName);
+            const request = store.put(payload);
+
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    function getAllRecords(storeName) {
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction([storeName], 'readonly');
+            const store = transaction.objectStore(storeName);
+            const request = store.getAll();
+
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function renderBoqData() {
+        const displayEl = document.getElementById('boqDataDisplay');
+        try {
+            const records = await getAllRecords('boq_ledger');
+            if (records.length > 0) {
+                let displayStr = "";
+                // Local computation logic: Aggregate by item code
+                const aggregated = {};
+                records.forEach(r => {
+                    if (!aggregated[r.itemCode]) {
+                        aggregated[r.itemCode] = {
+                            code: r.itemCode,
+                            desc: r.itemDescription,
+                            unit: r.contractUnit,
+                            totalQuantity: 0,
+                            totalVariation: 0
+                        };
+                    }
+                    aggregated[r.itemCode].totalQuantity += r.dailyQuantity;
+                    aggregated[r.itemCode].totalVariation += r.financialVariation;
+                });
+
+                displayStr += "=== Cumulative BoQ Progress ===\n\n";
+                for (const code in aggregated) {
+                    const item = aggregated[code];
+                    displayStr += `Code: ${item.code} - ${item.desc}\n`;
+                    displayStr += `  Total Quantity: ${item.totalQuantity.toFixed(2)} ${item.unit}\n`;
+                    displayStr += `  Total Variation Claim: $${item.totalVariation.toFixed(2)}\n\n`;
+                }
+
+                displayStr += "=== Raw Ledger Entries ===\n";
+                displayStr += JSON.stringify(records, null, 2);
+
+                displayEl.textContent = displayStr;
             } else {
-                displayEl.textContent = "No data yet.";
+                displayEl.textContent = "No BoQ entries yet.";
             }
+        } catch (e) {
+            displayEl.textContent = "Error loading BoQ data.";
         }
     }
 
-    // Initialize displays
-    renderData('boqData');
-    renderData('laborData');
-    renderData('equipmentData');
+    async function renderDiaryData() {
+        const displayEl = document.getElementById('diaryDataDisplay');
+        try {
+            const records = await getAllRecords('daily_diaries');
+            if (records.length > 0) {
+                displayEl.textContent = JSON.stringify(records, null, 2);
+            } else {
+                displayEl.textContent = "No daily diaries logged yet.";
+            }
+        } catch (e) {
+            displayEl.textContent = "Error loading diary data.";
+        }
+    }
+
+    async function exportReport() {
+        try {
+            const projects = await getAllRecords('project_metadata');
+            const boq = await getAllRecords('boq_ledger');
+            const diaries = await getAllRecords('daily_diaries');
+
+            let reportBody = `=================================================\n`;
+            reportBody += `       PROJECT VERDANT - EXPORTED REPORT         \n`;
+            reportBody += `=================================================\n\n`;
+            reportBody += `Generated: ${new Date().toLocaleString()}\n\n`;
+
+            reportBody += `--- 1. PROJECT METADATA ---\n`;
+            if (projects.length > 0) {
+                const active = projects[projects.length - 1];
+                reportBody += `Project Name: ${active.projectName}\n`;
+                reportBody += `Contractor: ${active.contractorName}\n`;
+                reportBody += `Supervisor: ${active.supervisorName}\n`;
+                reportBody += `Location: ${active.projectLocation}\n`;
+            } else {
+                reportBody += `No project metadata available.\n`;
+            }
+            reportBody += `\n`;
+
+            reportBody += `--- 2. BILL OF QUANTITIES (BoQ) LOGS ---\n`;
+            boq.forEach((r, idx) => {
+                reportBody += `[${idx+1}] Code: ${r.itemCode} | Desc: ${r.itemDescription} | Qty: ${r.dailyQuantity} ${r.contractUnit} | Var: $${r.financialVariation}\n`;
+            });
+            reportBody += `\n`;
+
+            reportBody += `--- 3. DAILY SITE DIARIES ---\n`;
+            diaries.forEach((r, idx) => {
+                reportBody += `[${idx+1}] Date: ${r.date} | Weather: ${r.weather}\n`;
+                reportBody += `    Incidents: ${r.incidents || 'None'}\n`;
+                reportBody += `    Labor: ${r.labor.count} ${r.labor.role}(s) for ${r.labor.hours} hours\n`;
+                reportBody += `    Equipment: ${r.equipment.type} - Active: ${r.equipment.activeHours}h, Standby: ${r.equipment.standbyHours}h, Status: ${r.equipment.status}\n\n`;
+            });
+
+            // Create Blob and Download
+            const blob = new Blob([reportBody], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `verdant_report_${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+        } catch (e) {
+            console.error("Export failed:", e);
+            alert("Failed to export report.");
+        }
+    }
+
+    async function renderAdminDashboard() {
+        const statsEl = document.getElementById('dashboardStats');
+        try {
+            const projects = await getAllRecords('project_metadata');
+            const boq = await getAllRecords('boq_ledger');
+            const diaries = await getAllRecords('daily_diaries');
+
+            let totalCompletedQty = 0;
+            let totalVariation = 0;
+            boq.forEach(r => {
+                totalCompletedQty += r.dailyQuantity;
+                totalVariation += r.financialVariation;
+            });
+
+            let totalLaborHours = 0;
+            let totalEquipmentActive = 0;
+            let totalEquipmentStandby = 0;
+            diaries.forEach(r => {
+                totalLaborHours += (r.labor.count * r.labor.hours);
+                totalEquipmentActive += r.equipment.activeHours;
+                totalEquipmentStandby += r.equipment.standbyHours;
+            });
+
+            const activeProject = projects.length > 0 ? projects[projects.length - 1].projectName : 'None';
+
+            let displayStr = `=== High-Level Tracking Analytics ===\n\n`;
+            displayStr += `Active Project: ${activeProject}\n`;
+            displayStr += `Local Sync State: Database Ready (${boq.length + diaries.length + projects.length} total records)\n\n`;
+
+            displayStr += `--- BoQ Totals ---\n`;
+            displayStr += `Total Physical Progress Logged (Units): ${totalCompletedQty.toFixed(2)}\n`;
+            displayStr += `Total Financial Variances: $${totalVariation.toFixed(2)}\n\n`;
+
+            displayStr += `--- Site Totals ---\n`;
+            displayStr += `Total Site Diaries Logged: ${diaries.length}\n`;
+            displayStr += `Cumulative Labor Hours: ${totalLaborHours.toFixed(2)}\n`;
+            displayStr += `Cumulative Eq. Active Hours: ${totalEquipmentActive.toFixed(2)}\n`;
+            displayStr += `Cumulative Eq. Standby Hours: ${totalEquipmentStandby.toFixed(2)}\n`;
+
+            statsEl.textContent = displayStr;
+
+        } catch (e) {
+            statsEl.textContent = "Error calculating dashboard analytics.";
+        }
+    }
+
+    async function initApp() {
+        try {
+            await initDB();
+            console.log("Database initialized successfully.");
+            renderContractorData();
+            renderBoqData();
+            renderDiaryData();
+            renderAdminDashboard();
+        } catch (e) {
+            console.error("Failed to initialize database:", e);
+        }
+    }
+
+    async function renderContractorData() {
+        const displayEl = document.getElementById('contractorDataDisplay');
+        try {
+            const records = await getAllRecords('project_metadata');
+            if (records.length > 0) {
+                displayEl.textContent = JSON.stringify(records, null, 2);
+            } else {
+                displayEl.textContent = "No project metadata yet.";
+            }
+        } catch (e) {
+            displayEl.textContent = "Error loading data.";
+        }
+    }
+
+    function switchView(viewId) {
+        // Hide all views
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        // Show target view
+        document.getElementById(viewId).classList.add('active');
+
+        // Update nav bar active state
+        document.querySelectorAll('.nav-bar button').forEach(el => el.classList.remove('active'));
+
+        // Map view to button
+        const navMap = {
+            'adminView': 'navAdmin',
+            'contractorView': 'navContractor',
+            'boqView': 'navBoq',
+            'diaryView': 'navDiary'
+        };
+        const btnId = navMap[viewId];
+        if (btnId) {
+            document.getElementById(btnId).classList.add('active');
+        }
+
+        // Re-render admin dashboard if switching to it, to ensure fresh stats
+        if (viewId === 'adminView') {
+            renderAdminDashboard();
+        }
+    }
+
+    // Call initApp on load
+    window.addEventListener('DOMContentLoaded', initApp);
 
     // Form Event Listeners
-    document.getElementById('boqForm').addEventListener('submit', function(e) {
+    document.getElementById('contractorForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const payload = {
             id: Date.now().toString(),
             timestamp: new Date().toISOString(),
+            projectName: document.getElementById('projectName').value,
+            contractorName: document.getElementById('contractorName').value,
+            supervisorName: document.getElementById('supervisorName').value,
+            projectLocation: document.getElementById('projectLocation').value
+        };
+        try {
+            await saveRecord('project_metadata', payload);
+            this.reset();
+            renderContractorData();
+        } catch (err) {
+            console.error("Failed to save contractor data", err);
+            alert("Error saving data.");
+        }
+    });
+
+    // Refresh admin dashboard after saving any record (monkey patch for simplicity)
+    const originalSaveRecord = saveRecord;
+    saveRecord = async function(storeName, payload) {
+        const res = await originalSaveRecord(storeName, payload);
+        renderAdminDashboard();
+        return res;
+    };
+
+    document.getElementById('boqForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const payload = {
+            id: Date.now().toString(),
+            timestamp: new Date().toISOString(),
+            itemCode: document.getElementById('boqCode').value,
             itemDescription: document.getElementById('boqItem').value,
-            quantity: parseFloat(document.getElementById('boqQuantity').value),
-            unit: document.getElementById('boqUnit').value,
-            progressPercentage: parseFloat(document.getElementById('boqProgress').value)
+            contractUnit: document.getElementById('boqUnit').value,
+            dailyQuantity: parseFloat(document.getElementById('boqQuantity').value),
+            financialVariation: parseFloat(document.getElementById('boqVariation').value)
         };
-        saveData('boqData', payload);
-        this.reset();
+        try {
+            await saveRecord('boq_ledger', payload);
+            this.reset();
+            renderBoqData();
+        } catch (err) {
+            console.error("Failed to save BoQ data", err);
+            alert("Error saving data.");
+        }
     });
 
-    document.getElementById('laborForm').addEventListener('submit', function(e) {
+    document.getElementById('diaryForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         const payload = {
             id: Date.now().toString(),
             timestamp: new Date().toISOString(),
-            workerRole: document.getElementById('laborRole').value,
-            workerCount: parseInt(document.getElementById('laborCount').value, 10),
-            hoursWorked: parseFloat(document.getElementById('laborHours').value)
+            date: document.getElementById('diaryDate').value,
+            weather: document.getElementById('weatherCondition').value,
+            incidents: document.getElementById('siteIncidents').value,
+            labor: {
+                role: document.getElementById('laborRole').value,
+                count: parseInt(document.getElementById('laborCount').value, 10),
+                hours: parseFloat(document.getElementById('laborHours').value)
+            },
+            equipment: {
+                type: document.getElementById('eqType').value,
+                activeHours: parseFloat(document.getElementById('eqActiveHours').value),
+                standbyHours: parseFloat(document.getElementById('eqStandbyHours').value),
+                status: document.getElementById('eqStatus').value
+            }
         };
-        saveData('laborData', payload);
-        this.reset();
-    });
-
-    document.getElementById('equipmentForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const payload = {
-            id: Date.now().toString(),
-            timestamp: new Date().toISOString(),
-            equipmentType: document.getElementById('eqType').value,
-            usageHours: parseFloat(document.getElementById('eqHours').value),
-            status: document.getElementById('eqStatus').value
-        };
-        saveData('equipmentData', payload);
-        this.reset();
+        try {
+            await saveRecord('daily_diaries', payload);
+            this.reset();
+            renderDiaryData();
+        } catch (err) {
+            console.error("Failed to save diary data", err);
+            alert("Error saving data.");
+        }
     });
 </script>
 
